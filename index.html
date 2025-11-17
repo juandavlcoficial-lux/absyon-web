@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABSYON - Soluciones Digitales del Futuro</title>
+    <meta name="description" content="Agencia de desarrollo web y soluciones digitales futuristas. Llevamos tu negocio al siguiente nivel.">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* --- VARIABLES DE COLORES NEÓN --- */
+        :root {
+            --bg-color: #050510;       /* Negro azulado profundo */
+            --neon-blue: #00f3ff;      /* Cian eléctrico */
+            --glass-bg: rgba(255, 255, 255, 0.05); /* Cristal muy sutil */
+            --glass-border: rgba(0, 243, 255, 0.2); /* Borde brillante */
+            --text-main: #ffffff;
+            --text-muted: #a0a0b0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Exo 2', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden; /* Evita scroll horizontal */
+        }
+
+        /* EL LIENZO 3D (FONDO) */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; /* Se queda detrás de todo */
+            opacity: 0.6; /* Brillo controlado */
+        }
+
+        /* CONTENEDOR PRINCIPAL */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* HEADER */
+        header {
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+        }
+        /* Estilo para la imagen del logo en el header */
+        .logo img {
+            height: 40px; /* Ajusta el tamaño del logo aquí */
+            width: auto;
+            filter: drop-shadow(0 0 5px var(--neon-blue)); /* Efecto neón al logo */
+        }
+        
+        /* ENLACES DEL MENÚ */
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 25px;
+            font-weight: 500;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+        .nav-links a:hover {
+            color: var(--neon-blue);
+            text-shadow: 0 0 8px var(--neon-blue);
+        }
+
+        /* BOTÓN NEÓN */
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-decoration: none;
+            transition: 0.3s;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+            cursor: pointer;
+        }
+        .btn:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+        
+        /* SECCIONES (con scroll-margin-top para el header pegajoso) */
+        section {
+            scroll-margin-top: 80px;
+        }
+
+        /* SECCIÓN HERO */
+        .hero {
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 100px 0;
+        }
+        .hero h1 {
+            font-size: 60px;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .hero h1 .highlight {
+            color: transparent;
+            -webkit-text-stroke: 1px var(--neon-blue);
+            text-shadow: 0 0 15px var(--neon-blue);
+        }
+        .hero p {
+            font-size: 20px;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto 40px auto;
+            font-weight: 400; /* Un poco más legible */
+        }
+
+        /* TARJETAS DE CRISTAL (GLASSMORPHISM) */
+        .section { padding: 100px 0; }
+        
+        .section-title {
+            font-size: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+        .section-title span { border-bottom: 2px solid var(--neon-blue); }
+        
+        .section-subtitle {
+            font-size: 18px;
+            color: var(--text-muted);
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 60px auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 40px 30px;
+            backdrop-filter: blur(10px);
+            transition: 0.4s;
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+            background: rgba(0, 243, 255, 0.1);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.15);
+        }
+        .card h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: var(--neon-blue);
+        }
+        .card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+        .card .icon {
+            font-size: 40px;
+            margin-bottom: 20px;
+            display: block;
+            color: var(--neon-blue);
+        }
+
+        /* PRECIOS FUTURISTAS */
+        .price-tag {
+            font-size: 50px;
+            font-weight: 700;
+            margin: 20px 0;
+            color: var(--text-main);
+        }
+        .price-tag span { font-size: 18px; color: var(--text-muted); font-weight: 400; }
+        .price-old {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            font-size: 20px;
+        }
+        .features-list {
+            list-style: none;
+            margin: 30px 0;
+            text-align: left;
+        }
+        .features-list li {
+            margin-bottom: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            font-size: 15px;
+        }
+        /* Icono de check futurista */
+        .features-list li::before {
+            content: '>';
+            color: var(--neon-blue);
+            margin-right: 10px;
+            font-weight: bold;
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+        
+        /* Resaltar la tarjeta principal */
+        .highlight-card {
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 40px rgba(0, 243, 255, 0.2);
+            transform: scale(1.05);
+            z-index: 5;
+        }
+        
+        .highlight-card:hover {
+             transform: scale(1.08) translateY(-10px);
+        }
+
+        /* SECCIÓN SOBRE MÍ */
+        .about-container {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+        }
+        .about-img-box {
+            flex: 0 0 300px;
+            position: relative;
+        }
+        .about-img-box img {
+            width: 100%;
+            height: auto; /* Mantenemos proporción */
+            object-fit: cover;
+            aspect-ratio: 1 / 1; /* Para que sea siempre redonda */
+            border-radius: 50%;
+            border: 3px solid var(--neon-blue);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+            background-color: var(--bg-color); /* Fondo para el placeholder */
+        }
+        .about-text { flex: 1; }
+        .about-text h2 { font-size: 36px; margin-bottom: 20px; color: var(--text-main); }
+        .about-text p { color: var(--text-muted); margin-bottom: 20px; line-height: 1.6; font-size: 18px; }
+
+        /* FOOTER */
+        footer {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 50px 0;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        footer a {
+            color: var(--neon-blue);
+            text-decoration: none;
+            transition: 0.3s;
+        }
+        footer a:hover {
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr 1fr; }
+            .highlight-card { transform: scale(1); }
+            .about-container { flex-direction: column; text-align: center; }
+        }
+        
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 40px; }
+            .nav-links { display: none; } /* Menú móvil simplificado */
+            .grid { grid-template-columns: 1fr; }
+        }
+        
+        /* Botón de WhatsApp Flotante */
+        .whatsapp-float {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #25D366; /* Color oficial de WhatsApp */
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            text-decoration: none;
+            box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+        
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.6);
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <header>
+        <div class="container">
+            <nav>
+                <a href="#home" class="logo">
+                    <img src="logo_absyon.jpg" alt="ABSYON Logo">
+                </a>
+                <div class="nav-links">
+                    <a href="#soluciones">Soluciones</a>
+                    <a href="#precios">Planes</a>
+                    <a href="#sobre-mi">Quién Soy</a>
+                </div>
+                <a href="#precios" class="btn">Empezar</a>
+            </nav>
+        </div>
+    </header>
+
+    <section id="home" class="hero">
+        <div class="container">
+            <h1>BIENVENIDO A <span class="highlight">ABSYON</span><br>LA SOLUCIÓN DIGITAL PARA TU NEGOCIO LOCAL</h1>
+            <p>Innovación real para problemas reales. Tu futuro digital empieza aquí.</p>
+            <a href="#precios" class="btn">Ver Soluciones</a>
+        </div>
+    </section>
+
+    <section id="soluciones">
+        <div class="container">
+            <h2 class="section-title"><span>LA SOLUCIÓN</span> ABSYON</h2>
+            <p class="section-subtitle">
+                No solo una web. Un ecosistema digital completo.
+                Esto es todo lo que incluye tu actualización:
+            </p>
+            <div class="grid">
+                <div class="card">
+                    <span class="icon">🌐</span>
+                    <h3>Web Profesional</h3>
+                    <p>Diseño web ultrarrápido y responsivo. Un escaparate digital que funciona 24/7.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">📈</span>
+                    <h3>Google Business</h3>
+                    <p>Reclamo y optimizo tu perfil. Te pongo en el mapa para que te encuentren.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">📲</span>
+                    <h3>Reservas & Menú QR</h3>
+                    <p>Integro tu sistema de reservas o creo un Menú QR interactivo para tus clientes.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">💬</span>
+                    <h3>WhatsApp Business</h3>
+                    <p>Configuración de perfil profesional, respuestas automáticas y catálogo.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">📸</span>
+                    <h3>Instagram Pro</h3>
+                    <p>Optimización de bio, highlights y enlace profesional para convertir seguidores.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">💳</span>
+                    <h3>Tarjeta Digital</h3>
+                    <p>Tu propia tarjeta de visita digital con QR para compartir tu contacto al instante.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="precios">
+        <div class="container">
+            <h2 class="section-title">TU <span>SOLUCIÓN</span> EN DOS PASOS</h2>
+            <p class="section-subtitle">Un pago único para lanzarlo todo. Una suscripción para mantenerlo vivo.</p>
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start;">
+                
+                <div class="card highlight-card">
+                    <h3 style="text-align: center;">PASO 1: LA SOLUCIÓN INICIAL</h3>
+                    <div style="text-align: center;">
+                        <span class="price-old">399€</span>
+                        <div class="price-tag">299€ <span>/ pago único</span></div>
+                        <p style="color:var(--neon-blue); font-weight: 600; margin-bottom: 20px;">(¡Oferta de Lanzamiento!)</p>
+                    </div>
+                    <ul class="features-list">
+                        <li>**TODO EL ECOSISTEMA:**</li>
+                        <li>Web Profesional (One-Page)</li>
+                        <li>Optimización Google Business</li>
+                        <li>Integración Reservas (Booksy/etc)</li>
+                        <li>Menú Digital QR Interactivo</li>
+                        <li>Configuración WhatsApp Business</li>
+                        <li>Asesoría Instagram Pro</li>
+                        <li>Tu Tarjeta de Visita Digital</li>
+                    </ul>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <a href="https://wa.me/34632452444?text=Hola%20ABSYON,%20quiero%20la%20Soluci%C3%B3n%20Inicial%20de%20299%E2%82%AC." class="btn">Iniciar Sistema</a>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="text-align: center;">PASO 2: LA SOLUCIÓN CONTINUA</h3>
+                    <div style="text-align: center;">
+                        <div class="price-tag">79€ <span>/ mes</span></div>
+                        <p style="color:var(--text-muted); margin-bottom: 20px;">Tu tranquilidad mensual</p>
+                    </div>
+                    <ul class="features-list">
+                        <li>Hosting & Dominio Incluido</li>
+                        <li>Soporte Técnico Prioritario</li>
+                        <li>Gestión de Reseñas de Google</li>
+                        <li>Actualizaciones de Contenido</li>
+                        <li>Copias de Seguridad</li>
+                        <li>Mantenimiento de Seguridad</li>
+                    </ul>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <a href="https://wa.me/34632452444?text=Hola%20ABSYON,%20quiero%20la%20Soluci%C3%B3n%20Continua%20de%2079%E2%82%AC." class="btn">Suscribirse</a>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="card" style="margin-top: 40px; text-align: center; background: rgba(0, 243, 255, 0.05);">
+                <h3>¿NO ESTÁS SEGURO? PRUÉBALO GRATIS.</h3>
+                <p style="color: var(--text-muted); margin: 15px 0;">
+                    Soy Juan David. Estoy empezando. Sé que pedir confianza es difícil.
+                    <br>Por eso, a mis 3 primeros clientes ("Clientes Cero") les ofrezco:
+                </p>
+                <p style="color: var(--text-main); font-size: 1.2rem; font-weight: 600; margin-bottom: 25px;">
+                    La Solución Inicial (299€) + 30 Días de Solución Continua... **TOTALMENTE GRATIS.**
+                </p>
+                <p style="color: var(--text-muted);">Lo único que pones son los 12€ de tu dominio. Yo pongo todo el trabajo.<br>A cambio, solo te pido un testimonio honesto.</p>
+                <a href="https://wa.me/34632452444?text=Hola%20Juan%20David,%20¡quiero%20ser%20tu%20Cliente%20Cero!" class="btn" style="margin-top: 25px;">Quiero ser tu Cliente Cero</a>
+            </div>
+            
+        </div>
+    </section>
+
+    <section id="sobre-mi">
+        <div class="container">
+            <div class="about-container">
+                <div class="about-img-box">
+                    <img src="https://placehold.co/300x300/050510/00f3ff?text=ABSYON" alt="ABSYON Soluciones Digitales">
+                </div>
+                <div class="about-text">
+                    <h2>No soy solo un programador.<br>Soy tu socio tecnológico.</h2>
+                    <p class="text-lg text-slate-400 mb-4">
+                        Me llamo Juan David. Con una formación sólida en informática y telecomunicaciones,
+                        mi misión es simple: usar la tecnología para que los negocios locales de mi zona
+                        puedan competir y ganar.
+                    </p>
+                    <p class="text-lg text-slate-400 mb-8">
+                        Con ABSYON, no estás contratando a una agencia fantasma. 
+                        Estás contratando a alguien que irá a tu local y 
+                        te responderá al WhatsApp cuando tengas un problema.
+                    </p>
+                    <a href="https://tarjeta.absyon.es/tarjeta_digital_absyon.html" target="_blank" class="btn" style="padding: 10px 20px; font-size: 14px;">Ver mi Tarjeta Digital</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contacto" class="section" style="text-align: center;">
+        <div class="container">
+            <h2 class="section-title">¿LISTO PARA LA ACTUALIZACIÓN?</h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px; font-size: 18px;">
+                Tanto si quieres el pack de pago como si quieres ser mi Cliente Cero, este es el primer paso.
+            </p>
+            <a href="https://wa.me/34632452444?text=Hola%20ABSYON,%20quiero%20hablar%20sobre%20mi%20negocio." class="btn" style="padding: 20px 50px; font-size: 18px;">CONTACTAR AHORA</a>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>© <span id="year"></span> ABSYON. <a href="mailto:contacto@absyon.es">contacto@absyon.es</a></p>
+            <p style="opacity: 0.5; margin-top: 10px;">System Online.</p>
+        </div>
+    </footer>
+
+    <a href="https://wa.me/34632452444?text=Hola%20ABSYON,%20tengo%20una%20duda..." class="whatsapp-float" target="_blank" aria-label="Contactar por WhatsApp">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" style="width: 28px; height: 28px;"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.61 15.34 3.47 16.8L2 22L7.33 20.62C8.75 21.41 10.36 21.82 12.04 21.82C17.5 21.82 21.95 17.37 21.95 11.91C21.95 6.45 17.5 2 12.04 2ZM16.57 14.99C16.31 15.25 15.31 15.74 15 15.82C14.69 15.9 13.9 16.03 13.39 15.82C12.88 15.61 12.13 15.35 11.23 14.5C10.15 13.48 9.33 12.21 9.1 11.9C8.87 11.59 8.98 11.45 9.11 11.32C9.25 11.19 9.41 11.03 9.56 10.88C9.71 10.73 9.76 10.63 9.89 10.37C10.02 10.11 9.97 9.89 9.92 9.76C9.86 9.63 9.26 8.09 9 7.54C8.74 6.99 8.48 7.04 8.28 7.03C8.08 7.02 7.88 7.02 7.68 7.02C7.48 7.02 7.15 7.09 6.87 7.35C6.59 7.61 5.92 8.24 5.92 9.26C5.92 10.28 6.89 11.25 7.02 11.4C7.15 11.55 9.24 14.77 12.39 16.3C15.54 17.83 15.9 17.29 16.2 17.21C16.5 17.13 17.24 16.73 17.47 16.47C17.7 16.21 17.7 15.98 17.65 15.87C17.6 15.76 17.55 15.71 17.31 15.58C17.07 15.45 16.83 15.23 16.57 14.99Z"/></svg>
+    </a>
+
+
+    <script>
+        // Poner año en footer
+        document.getElementById('year').textContent = new Date().getFullYear();
+        
+        // Configuración de la escena 3D
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        const container = document.getElementById('canvas-container');
+        if (container) {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // Crear la figura (Icosaedro Wireframe)
+            const geometry = new THREE.IcosahedronGeometry(10, 1);
+            const material = new THREE.MeshBasicMaterial({ 
+                color: 0x00f3ff, // Color Cian
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            const sphere = new THREE.Mesh(geometry, material);
+            scene.add(sphere);
+
+            // Posición de la cámara
+            camera.position.z = 25;
+
+            // Animación
+            function animate() {
+                requestAnimationFrame(animate);
+                // Rotación lenta
+                sphere.rotation.x += 0.001;
+                sphere.rotation.y += 0.002;
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Responsive
+            window.addEventListener('resize', () => {
+                const width = window.innerWidth;
+                const height = window.innerHeight;
+                renderer.setSize(width, height);
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+            });
+        }
+    </script>
+
+</body>
+</html>
